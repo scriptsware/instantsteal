@@ -1,0 +1,228 @@
+local player = game.Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+
+local spawnPosition = nil
+
+local function onCharacterAdded(char)
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    task.wait(0.2)
+    spawnPosition = hrp.Position
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+if player.Character then
+    onCharacterAdded(player.Character)
+end
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SimpleUI"
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 14, 18)
+MainFrame.BackgroundTransparency = 0.1
+MainFrame.Position = UDim2.new(0.5, -110, 0.3, -130)
+MainFrame.Size = UDim2.new(0, 220, 0, 205)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 18)
+
+-- Top bar
+local TopBar = Instance.new("Frame")
+TopBar.Parent = MainFrame
+TopBar.BackgroundTransparency = 1
+TopBar.Size = UDim2.new(1, 0, 0, 40)
+
+local Title = Instance.new("TextLabel")
+Title.Parent = TopBar
+Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.Size = UDim2.new(0.8, 0, 1, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "INSTANT STEAL V4"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 18
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Minimize
+local minimized = false
+
+local MinButton = Instance.new("TextButton")
+MinButton.Parent = TopBar
+MinButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+MinButton.Position = UDim2.new(1, -30, 0.5, -10)
+MinButton.Size = UDim2.new(0, 20, 0, 20)
+MinButton.Font = Enum.Font.GothamBold
+MinButton.Text = "-"
+MinButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinButton.TextSize = 14
+
+Instance.new("UICorner", MinButton).CornerRadius = UDim.new(1, 0)
+
+MinButton.MouseButton1Click:Connect(function()
+    minimized = not minimized
+
+    for _, v in ipairs(MainFrame:GetChildren()) do
+        if v:IsA("GuiObject") then
+            if v ~= TopBar then
+                v.Visible = not minimized
+            end
+        end
+    end
+
+    if minimized then
+        MainFrame.Size = UDim2.new(0, 220, 0, 40)
+    else
+        MainFrame.Size = UDim2.new(0, 220, 0, 205)
+    end
+end)
+
+-- Button creator
+local function createButton(text, position)
+    local btn = Instance.new("TextButton")
+    btn.Parent = MainFrame
+    btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundTransparency = 0.94
+    btn.Position = position
+    btn.Size = UDim2.new(0.85, 0, 0, 40)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = "   " .. text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 16
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255,255,255)
+    stroke.Thickness = 1.2
+    stroke.Transparency = 0.6
+    stroke.Parent = btn
+
+    return btn
+end
+
+-- TELEPORT
+local TeleportButton = createButton("Teleport", UDim2.new(0.1, 0, 0, 40))
+
+TeleportButton.MouseButton1Click:Connect(function()
+    if not spawnPosition then return end
+
+    local char = player.Character
+    if not char then return end
+
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    hrp.Anchored = true
+
+    local tween = TweenService:Create(
+        hrp,
+        TweenInfo.new(0.3, Enum.EasingStyle.Linear),
+        {CFrame = CFrame.new(spawnPosition)}
+    )
+
+    tween:Play()
+
+    tween.Completed:Connect(function()
+        hrp.CFrame = CFrame.new(spawnPosition)
+        hrp.Anchored = false
+    end)
+end)
+
+-- SPEED
+local speedEnabled = false
+local SpeedButton = createButton("Speed", UDim2.new(0.1, 0, 0, 87))
+
+local speedDot = Instance.new("Frame")
+speedDot.Parent = SpeedButton
+speedDot.Size = UDim2.new(0, 10, 0, 10)
+speedDot.Position = UDim2.new(1, -20, 0.5, -5)
+speedDot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+
+Instance.new("UICorner", speedDot).CornerRadius = UDim.new(1, 0)
+
+local function updateSpeed()
+    local char = player.Character
+    if not char then return end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    if speedEnabled then
+        hum.WalkSpeed = 28
+        speedDot.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        hum.WalkSpeed = 16
+        speedDot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    end
+end
+
+SpeedButton.MouseButton1Click:Connect(function()
+    speedEnabled = not speedEnabled
+    updateSpeed()
+end)
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    if speedEnabled then
+        updateSpeed()
+    end
+end)
+
+-- ESP (40% transparency)
+local espEnabled = false
+local EspButton = createButton("Esp", UDim2.new(0.1, 0, 0, 134))
+
+local espDot = Instance.new("Frame")
+espDot.Parent = EspButton
+espDot.Size = UDim2.new(0, 10, 0, 10)
+espDot.Position = UDim2.new(1, -20, 0.5, -5)
+espDot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+
+Instance.new("UICorner", espDot).CornerRadius = UDim.new(1, 0)
+
+local function setEnvironmentTransparency(value)
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") and not v:IsDescendantOf(player.Character) then
+            v.LocalTransparencyModifier = value
+        end
+    end
+end
+
+local function updateESP()
+    if espEnabled then
+        setEnvironmentTransparency(0.4)
+        espDot.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        setEnvironmentTransparency(0)
+        espDot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    end
+end
+
+EspButton.MouseButton1Click:Connect(function()
+    espEnabled = not espEnabled
+    updateESP()
+end)
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    if espEnabled then
+        updateESP()
+    end
+end)
+
+-- Footer
+local Footer = Instance.new("TextLabel")
+Footer.Parent = MainFrame
+Footer.BackgroundTransparency = 1
+Footer.Position = UDim2.new(0, 0, 1, -20)
+Footer.Size = UDim2.new(1, 0, 0, 20)
+Footer.Font = Enum.Font.Gotham
+Footer.Text = "@theultimatejew"
+Footer.TextColor3 = Color3.fromRGB(255, 255, 255)
+Footer.TextSize = 14
